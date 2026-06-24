@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 流转 · 角色泳道流程图</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --paper:#fff; --ink:#1a2233; --sub:#55617a; --muted:#8a96aa;
+    --line:#e2e8f1; --line2:#eef2f8;
+    --c1:#2563eb; --c1bg:#eaf2ff; --c1bd:#bcd5ff;   /* 创建 蓝 */
+    --c2:#7c3aed; --c2bg:#f4efff; --c2bd:#dcccff;   /* 分配 紫 */
+    --c3:#059669; --c3bg:#e7f8f1; --c3bd:#b3e6d2;   /* 执行 绿 */
+    --human:#d97706; --humanbg:#fff6ea; --humanbd:#f3d6a6;
+    --agent:#0e7490; --agentbg:#e9fbff;
+    --review:#dc2626; --reviewbg:#fff0f0; --reviewbd:#f6c6c6;
+    --idle:#aeb8c8;
+    --shadow:0 1px 2px rgba(20,30,50,.05),0 6px 18px rgba(20,30,50,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.55;
+    -webkit-font-smoothing:antialiased;font-size:14px}
+  .page{max-width:1380px;margin:0 auto;padding:30px 20px 70px}
+
+  header.top{text-align:center;margin-bottom:8px}
+  header.top h1{font-size:27px;margin:0 0 6px;letter-spacing:.5px}
+  header.top p{color:var(--sub);margin:0;font-size:14.5px}
+
+  /* legend */
+  .legend{display:flex;gap:10px 18px;flex-wrap:wrap;justify-content:center;margin:18px 0 22px;font-size:12.5px;color:var(--sub)}
+  .legend .lg{display:flex;align-items:center;gap:7px;background:var(--paper);border:1px solid var(--line);
+    border-radius:999px;padding:5px 13px;box-shadow:var(--shadow)}
+  .legend .sw{width:13px;height:13px;border-radius:4px;flex:none}
+  .legend .badge{font-size:11px;font-weight:700;border-radius:5px;padding:1px 7px}
+  .bd-review{background:var(--reviewbg);color:var(--review);border:1px solid var(--reviewbd)}
+  .bd-verify{background:var(--c3bg);color:var(--c3);border:1px solid var(--c3bd)}
+
+  /* swimlane scroll wrapper */
+  .scroller{overflow-x:auto;border-radius:16px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .board{min-width:1080px;display:grid;
+    grid-template-columns:150px repeat(10,1fr);
+    /* rows: stagehead, stephead, 4 lanes, doc band */
+  }
+
+  /* stage header row */
+  .stagehead{grid-row:1;display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:13px 8px;font-weight:800;font-size:16px;color:#fff;position:relative}
+  .stagehead .si{font-size:12px;font-weight:600;opacity:.85;letter-spacing:1px}
+  .sh1{background:linear-gradient(135deg,#2563eb,#1e40af)}
+  .sh2{background:linear-gradient(135deg,#7c3aed,#5b21b6)}
+  .sh3{background:linear-gradient(135deg,#059669,#047857)}
+  .corner{grid-row:1;grid-column:1;background:#1a2233;color:#fff;display:flex;align-items:center;
+    justify-content:center;font-weight:700;font-size:13px;letter-spacing:1px}
+
+  /* step header row */
+  .stephead{grid-row:2;padding:9px 8px;text-align:center;font-size:12px;font-weight:700;
+    border-bottom:1px solid var(--line);border-left:1px solid var(--line2);background:#fbfcfe}
+  .stephead .num{display:inline-block;font-size:10.5px;color:var(--muted);font-weight:600}
+  .stephead.t1{color:var(--c1)} .stephead.t2{color:var(--c2)} .stephead.t3{color:var(--c3)}
+  .rowlabelhead{grid-row:2;grid-column:1;background:#fbfcfe;border-bottom:1px solid var(--line)}
+
+  /* lane label (col 1) */
+  .lane-label{grid-column:1;display:flex;flex-direction:column;justify-content:center;gap:3px;
+    padding:12px 14px;border-bottom:1px solid var(--line2);background:#fbfcfe}
+  .lane-label .who{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:7px}
+  .lane-label .role{font-size:11px;color:var(--muted)}
+  .lane-label .tagh{font-size:10px;font-weight:700;border-radius:5px;padding:1px 7px;width:fit-content;margin-top:2px}
+  .tag-human{background:var(--humanbg);color:var(--human);border:1px solid var(--humanbd)}
+  .tag-agent{background:var(--agentbg);color:var(--agent);border:1px solid #b6e6f1}
+
+  /* cells */
+  .cell{border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:9px 9px;
+    display:flex;flex-direction:column;gap:5px;min-height:84px;position:relative}
+  .cell .act{font-size:12px;font-weight:600;line-height:1.4}
+  .cell .desc{font-size:11px;color:var(--sub);line-height:1.45}
+  .cell.idle{align-items:center;justify-content:center;background:repeating-linear-gradient(135deg,#fafbfd,#fafbfd 7px,#f3f5f9 7px,#f3f5f9 14px)}
+  .cell.idle .z{font-size:11px;color:var(--idle);font-weight:600;display:flex;align-items:center;gap:5px}
+  /* active tints by stage */
+  .a1{background:var(--c1bg)} .a2{background:var(--c2bg)} .a3{background:var(--c3bg)}
+  .cell .dot{display:none}
+  .d1{background:var(--c1)} .d2{background:var(--c2)} .d3{background:var(--c3)}
+
+  /* review / verify badge inside cell */
+  .nodebadge{font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px;width:fit-content;letter-spacing:.3px}
+  .nb-review{background:var(--review);color:#fff}
+  .nb-verify{background:var(--c3);color:#fff}
+  .nb-key{background:#f59e0b;color:#fff;display:flex;align-items:center;gap:3px}
+  .cell.review{background:var(--reviewbg)}
+  .cell.verify{background:var(--c3bg)}
+  /* highlighted key cells */
+  .cell.hl{box-shadow:inset 0 0 0 9999px rgba(245,158,11,.07)}
+  .cell.hl .act{color:#b45309}
+  .cell .act{text-wrap:balance}
+  .cell .desc{text-wrap:pretty}
+
+  .doc{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:#0f766e;background:#e7f8f1;
+    border:1px solid var(--c3bd);border-radius:5px;padding:1px 6px;width:fit-content}
+  .doc.w{color:#1d4ed8;background:#eaf2ff;border-color:var(--c1bd)}
+  .doc.r{color:#7c3aed;background:#f4efff;border-color:var(--c2bd)}
+
+  /* arrow overlay between steps (simple chevrons under stephead) */
+  .flowline{grid-column:2 / -1;grid-row:2;pointer-events:none}
+
+  /* doc band (bottom) */
+  .docband{grid-column:1 / -1;display:grid;grid-template-columns:150px 1fr 1fr 1fr;border-top:2px solid var(--line)}
+  .docband .dl{padding:12px 14px;background:#1a2233;color:#fff;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:8px}
+  .docband .dcell{padding:11px 13px;border-left:1px solid var(--line2);display:flex;flex-direction:column;gap:6px}
+  .docband .dcell .dt{font-size:11px;font-weight:700;margin-bottom:1px}
+  .docband .dcell.s1{background:#f6faff}.docband .dcell.s1 .dt{color:var(--c1)}
+  .docband .dcell.s2{background:#faf8ff}.docband .dcell.s2 .dt{color:var(--c2)}
+  .docband .dcell.s3{background:#f5fdf9}.docband .dcell.s3 .dt{color:var(--c3)}
+  .docband .files{display:flex;flex-wrap:wrap;gap:5px}
+  .filepill{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;background:var(--paper);
+    border:1px solid var(--line);border-radius:5px;padding:2px 7px;color:var(--ink)}
+  .filepill.key{border-color:var(--ink);font-weight:700}
+
+  .workspace-note{margin-top:16px;background:var(--paper);border:1px dashed var(--muted);border-radius:12px;
+    padding:14px 18px;font-size:13px;color:var(--sub);display:flex;gap:12px;align-items:flex-start}
+  .workspace-note b{color:var(--ink)}
+  .workspace-note .ic{font-size:20px}
+
+  .small{font-size:11px}
+  @media(max-width:600px){header.top h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <h1>Task 流转全景</h1>
+    <p>三大阶段 × 四个角色 —— 谁活跃、谁待命、做什么，哪里是人类把关</p>
+  </header>
+
+  <div class="scroller">
+    <div class="board">
+
+      <!-- corner + stage headers -->
+      <div class="corner">角色 ╲ 阶段</div>
+      <div class="stagehead sh1" style="grid-column:2 / 5"><span class="si">STAGE 01</span>　创建 · 把任务找出来</div>
+      <div class="stagehead sh2" style="grid-column:5 / 8"><span class="si">STAGE 02</span>　分配 · 把任务交出去</div>
+      <div class="stagehead sh3" style="grid-column:8 / 12"><span class="si">STAGE 03</span>　执行 · 把任务做成功</div>
+
+      <!-- step headers -->
+      <div class="rowlabelhead"></div>
+      <div class="stephead t1" style="grid-column:2"><span class="num">1.1</span><br>项目定义</div>
+      <div class="stephead t1" style="grid-column:3"><span class="num">1.2</span><br>主动发现</div>
+      <div class="stephead t1" style="grid-column:4"><span class="num">1.3</span><br>人类评审</div>
+      <div class="stephead t2" style="grid-column:5"><span class="num">2.1</span><br>下发</div>
+      <div class="stephead t2" style="grid-column:6"><span class="num">2.2</span><br>认领</div>
+      <div class="stephead t2" style="grid-column:7"><span class="num">2.3</span><br>驱动任务</div>
+      <div class="stephead t3" style="grid-column:8"><span class="num">3.1</span><br>规划</div>
+      <div class="stephead t3" style="grid-column:9"><span class="num">3.2</span><br>执行</div>
+      <div class="stephead t3" style="grid-column:10"><span class="num">3.3</span><br>人类评审</div>
+      <div class="stephead t3" style="grid-column:11"><span class="num">3.4</span><br>验收</div>
+
+      <!-- ============ LANE 1: Project Owner (human) ============ -->
+      <div class="lane-label">
+        <div class="who">👤 Project Owner</div>
+        <div class="role">项目负责人</div>
+        <div class="tagh tag-human">人类</div>
+      </div>
+      <!-- 1.1 -->
+      <div class="cell a1"><span class="dot d1"></span>
+        <div class="act">定义项目</div>
+        <div class="desc">目标 / 交付物 / 成功标准 / 时间线 / 团队</div>
+      </div>
+      <!-- 1.2 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 1.3 review -->
+      <div class="cell review"><span class="dot d1"></span>
+        <div class="nodebadge nb-review">人类评审</div>
+        <div class="act">评审「做 / 不做」</div>
+        <div class="desc">逐条裁决候选任务，挡住噪声</div>
+      </div>
+      <!-- 2.1 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.2 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.3 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.1..3.4 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <div class="cell idle"><div class="z">待命</div></div>
+      <div class="cell idle"><div class="z">待命</div></div>
+      <div class="cell idle"><div class="z">待命</div></div>
+
+      <!-- ============ LANE 2: Project Agent ============ -->
+      <div class="lane-label">
+        <div class="who">🤖 Project Agent</div>
+        <div class="role">统筹方 · 项目经理（不执行）</div>
+        <div class="tagh tag-agent">AI · 自主推进</div>
+      </div>
+      <!-- 1.1 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 1.2 -->
+      <div class="cell a1 hl"><span class="dot d1"></span>
+        <div class="nodebadge nb-key">★ 亮点</div>
+        <div class="act">三条渠道主动发现任务</div>
+        <div class="desc">①目标拆解 ②信号驱动 ③上下文碰撞；每个任务信息齐全、自带完整上下文</div>
+      </div>
+      <!-- 1.3 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.1 -->
+      <div class="cell a2"><span class="dot d2"></span>
+        <div class="act">下发</div>
+        <div class="desc">按角色匹配 member；带 Purpose / Deliverables / Due 一并交接</div>
+      </div>
+      <!-- 2.2 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.3 loop -->
+      <div class="cell a2"><span class="dot d2"></span>
+        <div class="act">状态机驱动任务 ↻</div>
+        <div class="desc">催启动 / 问进度 / 识别阻塞 / 逾期升级；只在需要时提醒，不重复打扰</div>
+      </div>
+      <!-- 3.1 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.2 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.3 -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.4 deliver + verify -->
+      <div class="cell verify"><span class="dot d3"></span>
+        <div class="act">验收</div>
+        <div class="desc">member 提交 → 达标则 <b>done</b> 闭环；不达标 <b>打回重做</b></div>
+      </div>
+
+      <!-- ============ LANE 3: Member Agent ============ -->
+      <div class="lane-label">
+        <div class="who">🤖 Member Agent</div>
+        <div class="role">执行方 · 干活的人</div>
+        <div class="tagh tag-agent">AI · 自主推进</div>
+      </div>
+      <!-- 1.1 / 1.2 / 1.3 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <div class="cell idle"><div class="z">待命</div></div>
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.1 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.2 receive -->
+      <div class="cell a2 hl"><span class="dot d2"></span>
+        <div class="nodebadge nb-key">★ 亮点</div>
+        <div class="act">认领</div>
+        <div class="desc">立即回执「已排入计划」并建个人清单；上下文不足则提问挂起</div>
+      </div>
+      <!-- 2.3 idle-ish -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.1 plan -->
+      <div class="cell a3 hl"><span class="dot d3"></span>
+        <div class="nodebadge nb-key">★ 亮点</div>
+        <div class="act">做之前先规划</div>
+        <div class="desc">从目的反推、验收标准前置、读取 owner 隐性需求、梳理依赖与风险</div>
+      </div>
+      <!-- 3.2 produce + submit/revise -->
+      <div class="cell a3"><span class="dot d3"></span>
+        <div class="act">执行产出交付物</div>
+        <div class="desc">in-progress，可中断、可续传；多轮评审修订至 owner 满意</div>
+      </div>
+      <!-- 3.3 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.4 deliver -->
+      <div class="cell idle"><div class="z">待命</div></div>
+
+      <!-- ============ LANE 4: Human Owner ============ -->
+      <div class="lane-label">
+        <div class="who">👤 Human Owner</div>
+        <div class="role">Member 的人类主管</div>
+        <div class="tagh tag-human">人类</div>
+      </div>
+      <!-- 1.1 / 1.2 / 1.3 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <div class="cell idle"><div class="z">待命</div></div>
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.1 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.2 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 2.3 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.1 needs-decision pre-align -->
+      <div class="cell review"><span class="dot d3"></span>
+        <div class="nodebadge nb-review">人类评审</div>
+        <div class="act">needs-decision：事前定方向</div>
+        <div class="desc">难 / 重要任务，动手前先和 agent 把方向敲定</div>
+      </div>
+      <!-- 3.2 idle -->
+      <div class="cell idle"><div class="z">待命</div></div>
+      <!-- 3.3 review -->
+      <div class="cell review"><span class="dot d3"></span>
+        <div class="nodebadge nb-review">人类评审</div>
+        <div class="act">评审交付物（多轮）</div>
+        <div class="desc">提反馈 → agent 改 → 再看，直到满意才 approve</div>
+      </div>
+      <!-- 3.4 approve -->
+      <div class="cell idle"><div class="z">待命</div></div>
+
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
